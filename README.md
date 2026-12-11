@@ -17,7 +17,7 @@ Cliente Node.js para a API de Integração MultBovinos (MBWEB). Expõe a API com
 O pacote não é publicado no npm. Instale direto do repositório, fixando uma tag (sempre com o prefixo `github:`; um `"mb-cliente": "^0.1.0"` no `package.json` procuraria no registro do npm, onde o nome não pertence a este projeto):
 
 ```bash
-npm install github:Murkiriel/mb-cliente#v0.2.0
+npm install github:Murkiriel/mb-cliente#v0.6.0
 ```
 
 **Node.js 22+ e só ESM.** O pacote é `"type": "module"` e o mapa de `exports` só tem a condição `import`: use `import { MultBovinos } from 'mb-cliente'`. `require()` não é suportado. Subpaths públicos, cada um com o seu `.d.ts`: `mb-cliente/errors`, `mb-cliente/constants`, `mb-cliente/helpers` e `mb-cliente/parsers`.

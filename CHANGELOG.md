@@ -16,7 +16,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 As três rotas eram usadas por `raw`. Agora têm a mesma validação do id (`ValidationError` antes da chamada), a mesma leitura compartilhada na fila de fazenda e o mesmo `NotFoundError` das outras buscas por id. Elas respondem pela fazenda selecionada na sessão.
 
-## [0.5.0] - 2026-11-19
+## 0.5.0 - 2026-11-19
 
 ### Adicionado
 
@@ -26,13 +26,13 @@ As três rotas eram usadas por `raw`. Agora têm a mesma validação do id (`Val
 
 - A documentação e a mensagem de `allowedLines` não falam mais em "só linhas de confinamento": o cliente não sabe o tipo da linha, e quem chama decide quais linhas libera para o recálculo. O comportamento é o mesmo.
 
-## [0.4.0] - 2026-11-03
+## 0.4.0 - 2026-11-03
 
 ### Adicionado
 
 - `erp.estoque.reprocessRelatorioGestaoNutricionalLotes()`: recalcula o relatório de Gestão Nutricional de um grupo de currais (1 ou mais) de uma linha de confinamento, em uma chamada, com a mesma recusa de `allowedLines`. Lista vazia, id inválido ou lote repetido lançam `ValidationError` antes de qualquer chamada. Serve para dividir uma linha cujo recálculo inteiro não termina de uma vez. Como os outros recálculos, grava no cache compartilhado do MBWEB e a resposta traz só os currais pedidos.
 
-## [0.3.0] - 2026-10-31
+## 0.3.0 - 2026-10-31
 
 ### Adicionado
 
@@ -42,13 +42,13 @@ As três rotas eram usadas por `raw`. Agora têm a mesma validação do id (`Val
 
 - Documentação do relatório de Gestão Nutricional: a consulta devolve o resultado da última busca feita na fazenda, pela tela ou por recálculo, e ignora a data e os filtros. Ela não é um cálculo diário do servidor. O recálculo por lote também substitui o cache inteiro da fazenda, então recalcular vários lotes em sequência deixa só o último.
 
-## [0.2.0] - 2026-10-30
+## 0.2.0 - 2026-10-30
 
 ### Adicionado
 
 - `bi.animais.forEachBatch(opts, onBatch)` e `bi.movEstoque.forEachBatch(opts, onBatch)`: os mesmos registros do `get()`, lidos em fluxo e entregues em lotes (`batchSize`, padrão 1000). Esses endpoints devolvem a fazenda inteira num único JSON; o `get()` converte tudo de uma vez, enquanto o `forEachBatch` mantém a memória no tamanho do lote, sem dependência nova. Num corpo de 65 MB, a leitura coube em 32 MB de heap. Mesma autenticação, relogin, prazo e classificação de erros do `get()`. O prazo cobre também o tempo do `onBatch`, e uma falha de rede depois do primeiro lote não é repetida.
 
-## [0.1.0] - 2026-10-29
+## 0.1.0 - 2026-10-29
 
 Primeira versão pública. Distribuída pelo GitHub (`npm install github:Murkiriel/mb-cliente#v0.1.0`); o pacote não é publicado no npm.
 
@@ -75,8 +75,4 @@ Primeira versão pública. Distribuída pelo GitHub (`npm install github:Murkiri
 - `erp.animais.getConfinamento(params)`: listagem dos lotes de confinamento por fazenda, que respondia HTTP 500 e voltou a funcionar (sonda de 2026-10-29); `from`/`to` filtram pela abertura do lote (`data_abertura`).
 - Declarações TypeScript completas na raiz e nos subpaths `/errors`, `/constants`, `/helpers` e `/parsers`.
 
-[0.5.0]: https://github.com/Murkiriel/mb-cliente/releases/tag/v0.5.0
-[0.4.0]: https://github.com/Murkiriel/mb-cliente/releases/tag/v0.4.0
-[0.3.0]: https://github.com/Murkiriel/mb-cliente/releases/tag/v0.3.0
-[0.2.0]: https://github.com/Murkiriel/mb-cliente/releases/tag/v0.2.0
-[0.1.0]: https://github.com/Murkiriel/mb-cliente/releases/tag/v0.1.0
+[0.6.0]: https://github.com/Murkiriel/mb-cliente/releases/tag/v0.6.0
