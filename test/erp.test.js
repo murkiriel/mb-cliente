@@ -10,6 +10,7 @@ import {
   ValidationError,
   InvalidResponseError,
   PropertyNotSelectedError,
+  NotFoundError,
 } from '../src/errors.js'
 import { Auth } from '../src/auth.js'
 import { EstoqueErp } from '../src/erp/estoque.js'
@@ -683,6 +684,27 @@ describe('Endpoints adicionais de itens e históricos', () => {
     await expect(animais.getConfinamentoById('101')).rejects.toThrowError(ValidationError)
     expect(client.get).not.toHaveBeenCalled()
   })
+
+  it('animais.getAnimalById busca a ficha pelo id, corpo cru', async () => {
+    const ficha = { id: 7, identificacao_usual: 'A1', numero_sisbov: '105000000000001' }
+    const client = { get: vi.fn().mockResolvedValue(ficha), post: vi.fn(), put: vi.fn() }
+    const animais = new AnimaisErp(new ErpGrid(client), client)
+    const result = await animais.getAnimalById(7)
+    expect(client.get).toHaveBeenCalledWith('/animal/7/', { format: 'json' })
+    expect(result).toBe(ficha)
+  })
+
+  it('animais.getAnimalById rejeita id inválido e repassa o 404 como NotFoundError', async () => {
+    const client = {
+      get: vi.fn().mockRejectedValue(new NotFoundError('não encontrado', { statusCode: 404 })),
+      post: vi.fn(),
+      put: vi.fn(),
+    }
+    const animais = new AnimaisErp(new ErpGrid(client), client)
+    await expect(animais.getAnimalById(1.5)).rejects.toThrowError(ValidationError)
+    expect(client.get).not.toHaveBeenCalled()
+    await expect(animais.getAnimalById(8)).rejects.toThrowError(NotFoundError)
+  })
 })
 
 // Reinvestigação dos endpoints ❌ — recuperações via busca por id e
@@ -774,6 +796,35 @@ describe('Reinvestigação — recuperações de endpoints ❌', () => {
     const estoque = new EstoqueErp(new ErpGrid(client), client)
     await expect(estoque.getMovimentacaoMaterialItemById()).rejects.toThrowError(ValidationError)
     await expect(estoque.getMovimentacaoMaterialItemById(-5)).rejects.toThrowError(ValidationError)
+    expect(client.get).not.toHaveBeenCalled()
+  })
+
+  it('estoque.getProducaoDietaById busca a batida pelo id, corpo cru', async () => {
+    const batida = { id: 55, quantidade_prevista: '1000.00' }
+    const client = { get: vi.fn().mockResolvedValue(batida) }
+    const estoque = new EstoqueErp(new ErpGrid(client), client)
+    const result = await estoque.getProducaoDietaById(55)
+    expect(client.get).toHaveBeenCalledWith('/producaodieta/55/', { format: 'json' })
+    expect(result).toBe(batida)
+  })
+
+  it('estoque.getProducaoDietaItens lê a sub-rota itens/ da batida, corpo cru', async () => {
+    const corpo = { dados: [{ id: 1, materia_prima: 9, quantidade_prevista: '10,5' }] }
+    const client = { get: vi.fn().mockResolvedValue(corpo) }
+    const estoque = new EstoqueErp(new ErpGrid(client), client)
+    const result = await estoque.getProducaoDietaItens(55)
+    expect(client.get).toHaveBeenCalledWith('/producaodieta/55/itens/')
+    expect(result).toBe(corpo)
+  })
+
+  it('estoque.getProducaoDietaById e getProducaoDietaItens rejeitam id inválido', async () => {
+    const client = { get: vi.fn() }
+    const estoque = new EstoqueErp(new ErpGrid(client), client)
+    await expect(estoque.getProducaoDietaById(0)).rejects.toThrowError(ValidationError)
+    await expect(estoque.getProducaoDietaItens('55')).rejects.toThrowError(ValidationError)
+    await expect(estoque.getProducaoDietaItens()).rejects.toThrowError(
+      /getProducaoDietaItens exige um id inteiro positivo/
+    )
     expect(client.get).not.toHaveBeenCalled()
   })
 

@@ -6,6 +6,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-11
+
+### Adicionado
+
+- `erp.estoque.getProducaoDietaById(id)`: uma batida de produção de dieta pelo id, corpo cru.
+- `erp.estoque.getProducaoDietaItens(id)`: os ingredientes de uma batida (`producaodieta/{id}/itens/`), corpo cru `{ dados: [...] }`, com o previsto e o ingrediente de cada item.
+- `erp.animais.getAnimalById(id)`: a ficha de um animal pelo id, corpo cru. Só a busca por id: a listagem do endpoint mistura contratos e continua fora do cliente.
+
+As três rotas eram usadas por `raw`. Agora têm a mesma validação do id (`ValidationError` antes da chamada), a mesma leitura compartilhada na fila de fazenda e o mesmo `NotFoundError` das outras buscas por id. Elas respondem pela fazenda selecionada na sessão.
+
 ## [0.5.0] - 2026-11-19
 
 ### Adicionado

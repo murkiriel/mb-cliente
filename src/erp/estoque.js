@@ -286,6 +286,21 @@ export class EstoqueErp {
     return this.#grid.fetchPage(ERP_SLUGS.PRODUCAO_DIETA, params)
   }
 
+  // Uma batida pelo id (o mesmo `id` da listagem acima), corpo cru, sem parse BR.
+  // Responde pela fazenda selecionada na sessão: id que ela não enxerga dá
+  // NotFoundError.
+  async getProducaoDietaById(id) {
+    return this.#grid.fetchOneJson(ERP_SLUGS.PRODUCAO_DIETA, id, 'getProducaoDietaById')
+  }
+
+  // Os ingredientes de uma batida (GET producaodieta/{id}/itens/): { dados: [...] },
+  // com o previsto (`quantidade_prevista`), `hora_inicial`/`hora_final` e o
+  // ingrediente (`materia_prima`) de cada item. Corpo cru. Pela fazenda selecionada
+  // na sessão, como a busca por id.
+  async getProducaoDietaItens(id) {
+    return this.#grid.fetchSubJson(ERP_SLUGS.PRODUCAO_DIETA, id, 'itens', 'getProducaoDietaItens')
+  }
+
   // Relatório "Gestão Nutricional" por lote/curral -- a mesma tela e os
   // mesmos dados do relatório da tela do MBWEB.
   // Endpoint adicional, não documentado pela API oficial -- não é uma listagem/grid

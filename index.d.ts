@@ -958,6 +958,14 @@ export interface AnimaisErp {
    * `confinamento` dos itens de sobra de cocho.
    */
   getConfinamentoById(id: number): Promise<Confinamento>
+  /**
+   * A ficha de um animal pelo id (`animal/{id}/`), corpo cru, sem parse BR:
+   * identificação, SISBOV e os demais campos da ficha. Só a busca por id: a
+   * listagem desse endpoint mistura contratos e não existe no cliente.
+   * ⚠️ Pela fazenda selecionada na sessão: id que ela não enxerga lança
+   * NotFoundError. Para o cadastro de muitos animais, use `bi.animais.get()`.
+   */
+  getAnimalById(id: number): Promise<Record<string, unknown>>
   /** Eventos de contagem/inventário de rebanho. */
   getInventariosAnimais(params?: FetchPageOptions): Promise<ErpPageResult<InventarioAnimal>>
   /**
@@ -1234,6 +1242,18 @@ export interface EstoqueErp {
   getDefinicaoDiariaTratos(params?: FetchPageOptions): Promise<ErpPageResult<DefinicaoDiariaTratos>>
   /** Batidas de produção de dieta/ração (custo, vagão, responsável) — visão ERP mais detalhada que bi.producaoRacao. */
   getProducaoDietas(params?: FetchPageOptions): Promise<ErpPageResult>
+  /**
+   * Uma batida pelo id (o `id` de getProducaoDietas), corpo cru, sem parse BR.
+   * ⚠️ Pela fazenda selecionada na sessão: id que ela não enxerga lança NotFoundError.
+   */
+  getProducaoDietaById(id: number): Promise<Record<string, unknown>>
+  /**
+   * Os ingredientes de uma batida (`producaodieta/{id}/itens/`), corpo cru:
+   * `{ dados: [...] }`, com `quantidade_prevista`, `hora_inicial`, `hora_final` e
+   * `materia_prima` (o ingrediente) de cada item.
+   * ⚠️ Pela fazenda selecionada na sessão: id que ela não enxerga lança NotFoundError.
+   */
+  getProducaoDietaItens(id: number): Promise<{ dados?: Record<string, unknown>[] }>
   /**
    * Relatório "Gestão Nutricional" por lote/curral — mesma tela/dados do relatório do MBWEB.
    * Endpoint adicional, não documentado pela API oficial. Devolve o resultado da última

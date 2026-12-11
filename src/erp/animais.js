@@ -1,5 +1,10 @@
 import { ERP_SLUGS } from '../constants.js'
 
+// Só a busca por id. A LISTAGEM deste endpoint devolve animais de outros contratos
+// misturados (por isso o antigo getAnimais saiu do cliente) e fica de fora; por isso
+// o slug também não entra em ERP_SLUGS, para não ser usado no grid genérico.
+const ANIMAL_BY_ID = 'animal'
+
 export class AnimaisErp {
   #grid
   #client
@@ -96,6 +101,14 @@ export class AnimaisErp {
   // pelo formato BR do grid, então não aplica parseErpRecord.
   async getConfinamentoById(id) {
     return this.#grid.fetchOneJson(ERP_SLUGS.CONFINAMENTO, id, 'getConfinamentoById')
+  }
+
+  // A ficha de um animal pelo id (GET animal/{id}/), corpo cru, sem parse BR: a
+  // identificação, o SISBOV e os demais campos da ficha. Responde pela fazenda
+  // selecionada na sessão: id que ela não enxerga dá NotFoundError. Para o cadastro
+  // de muitos animais, use bi.animais.get().
+  async getAnimalById(id) {
+    return this.#grid.fetchOneJson(ANIMAL_BY_ID, id, 'getAnimalById')
   }
 
   // Eventos de contagem/inventário de rebanho (auditoria física do

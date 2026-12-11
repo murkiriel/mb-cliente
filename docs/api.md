@@ -943,6 +943,14 @@ O **registro individual** funciona: `GET /confinamento/<id>/?format=json` → `g
 - Lotes fechados continuam acessíveis.
 - JSON limpo (datas ISO, números nativos), sem parse BR.
 - Ids de lote aparecem no campo `confinamento` dos itens de `erp.estoque.getSobraCocho()`.
+
+### `getAnimalById(id)` ✅
+
+A ficha de um animal: `GET /animal/<id>/?format=json` → `getAnimalById(id)`, corpo cru, sem parse BR (identificação, SISBOV e os demais campos da ficha).
+
+- **Só a busca por id.** A listagem `GET /animal/` devolve animais de outros contratos misturados e não existe no cliente (o antigo `getAnimais` foi removido). O slug também não está em `ERP_SLUGS`.
+- **Pela fazenda da sessão:** id que ela não enxerga lança `NotFoundError`. Selecione a fazenda antes; a busca por id não recebe `propertyId`.
+- **Para muitos animais,** use `bi.animais.get()`, o cadastro da fazenda.
 - `id` precisa ser inteiro positivo, senão `ValidationError` sem chamar a rede.
 
 ### `getMedicoesPesagem(params)` ✅ (com ressalvas)
@@ -1096,15 +1104,17 @@ Para saídas por data e tipo, há também `erp.custos.getSaidasMaterial()`.
 
 ### Transferências e programação de trato
 
-| Método                                    | Slug                          | Status | Notas                                                                                                                                 |
-| ----------------------------------------- | ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `getTransferenciasPropriedade(params)`    | `transferenciapropriedade`    | ✅     | Transferência de animais entre fazendas. `from`/`to` filtram de verdade.                                                              |
-| `getTransferenciasLoteAlimentar(params)`  | `transferencialotealimentar`  | ✅     |                                                                                                                                       |
-| `getTransferenciasLoteFinalidade(params)` | `transferencialotefinalidade` | ✅     |                                                                                                                                       |
-| `getProgramasNutricionais(params)`        | `programanutricional`         | ✅     |                                                                                                                                       |
-| `getTratosDiariosPrevistos(params)`       | `tratosdiariosprevistos`      | ⚠️     | Previsão diária de trato por curral (planejado), complementa `getTratos()` (realizado). Volume grande; filtro de data não verificado. |
-| `getDefinicaoDiariaTratos(params)`        | `definicaodiariatratos`       | ✅     | Plano de trato por curral/dieta. `from`/`to` filtram de verdade.                                                                      |
-| `getProducaoDietas(params)`               | `producaodieta`               | ✅     | Batidas de produção de dieta (custo, vagão, responsável, tempo de mistura) — mais detalhado que `bi.producaoRacao`.                   |
+| Método                                    | Slug                          | Status | Notas                                                                                                                                                |
+| ----------------------------------------- | ----------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getTransferenciasPropriedade(params)`    | `transferenciapropriedade`    | ✅     | Transferência de animais entre fazendas. `from`/`to` filtram de verdade.                                                                             |
+| `getTransferenciasLoteAlimentar(params)`  | `transferencialotealimentar`  | ✅     |                                                                                                                                                      |
+| `getTransferenciasLoteFinalidade(params)` | `transferencialotefinalidade` | ✅     |                                                                                                                                                      |
+| `getProgramasNutricionais(params)`        | `programanutricional`         | ✅     |                                                                                                                                                      |
+| `getTratosDiariosPrevistos(params)`       | `tratosdiariosprevistos`      | ⚠️     | Previsão diária de trato por curral (planejado), complementa `getTratos()` (realizado). Volume grande; filtro de data não verificado.                |
+| `getDefinicaoDiariaTratos(params)`        | `definicaodiariatratos`       | ✅     | Plano de trato por curral/dieta. `from`/`to` filtram de verdade.                                                                                     |
+| `getProducaoDietas(params)`               | `producaodieta`               | ✅     | Batidas de produção de dieta (custo, vagão, responsável, tempo de mistura) — mais detalhado que `bi.producaoRacao`.                                  |
+| `getProducaoDietaById(id)`                | `producaodieta/<id>/`         | ✅     | Uma batida pelo `id` da listagem, corpo cru. Pela fazenda da sessão: id que ela não enxerga lança `NotFoundError`.                                   |
+| `getProducaoDietaItens(id)`               | `producaodieta/<id>/itens/`   | ✅     | Ingredientes da batida, corpo cru `{ dados: [...] }`: `quantidade_prevista`, `hora_inicial`, `hora_final` e `materia_prima`. Pela fazenda da sessão. |
 
 ### `getRelatorioGestaoNutricionalLote({ propertyId, date, produtos?, linhasConfinamento?, lotesConfinamento?, timeoutMs?, signal? })` ✅ (com ressalva)
 

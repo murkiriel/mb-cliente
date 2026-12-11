@@ -337,16 +337,28 @@ export class ErpGrid {
   // método consumidor documenta o seu. Valida o id ANTES da requisição para
   // o erro sair informativo e sem custo de rede.
   async fetchOneJson(slug, id, methodName) {
+    return this.#fetchById(id, methodName, () =>
+      this.#client.get(`/${slug}/${id}/`, { format: 'json' })
+    )
+  }
+
+  // Sub-rota de um registro por id (`/{slug}/{id}/{sub}/`), como os itens de uma
+  // batida de produção. Mesma validação e mesma fila da busca por id; o corpo
+  // volta cru (cada método consumidor documenta o formato).
+  async fetchSubJson(slug, id, sub, methodName) {
+    return this.#fetchById(id, methodName, () => this.#client.get(`/${slug}/${id}/${sub}/`))
+  }
+
+  async #fetchById(id, methodName, get) {
     if (!Number.isInteger(id) || id <= 0) {
       throw new ValidationError(`${methodName} exige um id inteiro positivo`, {
         field: 'id',
         received: id,
       })
     }
-    const request = () => this.#client.get(`/${slug}/${id}/`, { format: 'json' })
     // Leitura compartilhada: a busca não cai no meio de uma troca de fazenda
     // (a resposta é da fazenda da sessão; outra fazenda responde 404).
-    return this.#auth ? this.#auth.shared(request) : request()
+    return this.#auth ? this.#auth.shared(get) : get()
   }
 
   async create(slug, body) {

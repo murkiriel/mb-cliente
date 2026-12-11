@@ -362,6 +362,31 @@ describe('grid — busca por id na fila de fazenda', () => {
     await swap
     expect(order).toEqual(['troca:início', 'troca:fim', 'busca'])
   })
+
+  it('a sub-rota por id (fetchSubJson) também espera a troca em andamento', async () => {
+    const { auth, client } = setup()
+    client.get.mockResolvedValue({ dados: [] })
+    const grid = new ErpGrid(client, auth)
+    const order = []
+    let release
+    const swap = auth.exclusive(async () => {
+      order.push('troca:início')
+      await new Promise((r) => (release = r))
+      order.push('troca:fim')
+    })
+    const sub = grid
+      .fetchSubJson('producaodieta', 5, 'itens', 'getProducaoDietaItens')
+      .then((r) => {
+        order.push('busca')
+        return r
+      })
+    await vi.waitFor(() => expect(release).toBeTypeOf('function'))
+    release()
+    await expect(sub).resolves.toEqual({ dados: [] })
+    await swap
+    expect(order).toEqual(['troca:início', 'troca:fim', 'busca'])
+    expect(client.get).toHaveBeenLastCalledWith('/producaodieta/5/itens/')
+  })
 })
 
 describe('grid — relogin que falha', () => {
