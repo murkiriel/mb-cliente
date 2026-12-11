@@ -270,7 +270,7 @@ export class EstoqueErp {
   }
 
   // Previsão diária de trato por curral (planejado) — complementa getTratos()
-  // (realizado). Volume grande; filtro de data ainda não testado.
+  // (realizado). Volume grande; a API ignora a data (from/to lançam ValidationError).
   async getTratosDiariosPrevistos(params = {}) {
     return this.#grid.fetchPage(ERP_SLUGS.TRATOS_DIARIOS_PREVISTOS, params)
   }

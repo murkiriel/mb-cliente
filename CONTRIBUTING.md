@@ -25,7 +25,7 @@ Regras dos testes:
 ## Commits e PRs
 
 - Mensagens no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`); mudança incompatível com `!` (ex.: `feat!:`).
-- Atualize o `CHANGELOG.md` (seção `[Unreleased]`) e, se a API pública mudar, o `index.d.ts`/`src/*.d.ts` — o teste `types-parity` confere que tipos e código batem.
+- Atualize o `CHANGELOG.md` (seção `[Unreleased]`) e, se a API pública mudar, o `index.d.ts`/`src/*.d.ts` — o teste `types-parity` confere que tipos e código batem. Ao mudar `src/erp/registry.js`, atualize à mão a tabela da seção 25.1 do `docs/api.md` (não há gerador).
 - Nunca inclua credenciais, tokens ou dados reais de fazendas em código, testes ou issues.
 
 Opcional: `git config core.hooksPath .githooks` ativa um _pre-commit_ local que procura segredos antes do commit (precisa de `node` no PATH). O GitHub também faz a varredura de segredos no push.

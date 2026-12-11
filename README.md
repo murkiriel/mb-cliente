@@ -85,6 +85,19 @@ Retorna o token JWT e a lista de fazendas vinculadas à conta. Deve ser chamado 
 
 > **Nota de campo:** a API retorna as fazendas no campo `fazendas` (não `propriedades`) quando o login é bem-sucedido. O cliente lê `fazendas ?? propriedades` para compatibilidade.
 
+### Opções do construtor
+
+Além de `email` e `password`, `new MultBovinos({ ... })` aceita:
+
+- `env`: `'production'` (padrão) ou `'test'`;
+- `timeoutMs`: prazo de cada requisição, com o corpo incluído (padrão 90 s);
+- `retry`: `{ attempts, backoffMs }`, novas tentativas só em GET, em falhas de rede passageiras (padrão: nenhuma);
+- `signal`: um `AbortSignal` que cancela todas as requisições da instância;
+- `verifyRecordProperty`: confere a fazenda de cada registro nos grids por fazenda (padrão `true`; ver [Fazenda selecionada e a fila exclusiva](#fazenda-selecionada-e-a-fila-exclusiva));
+- `token` e `properties`: restauram uma sessão anterior sem `connect()` (ver [Modo sem servidor](#modo-sem-servidor-lambda--edge-functions)).
+
+A tabela completa está em [docs/api.md, seção 5](docs/api.md#5-cliente-e-sessão).
+
 ### Selecionar fazenda (endpoints ERP escopados)
 
 Endpoints ERP como `getTratos` operam no contexto da fazenda selecionada no servidor. Selecione a fazenda antes de chamá-los, ou passe `propertyId` na própria chamada (ver [Escopo de fazenda nos grids do ERP](#escopo-de-fazenda-nos-grids-do-erp-propertyid)); os métodos de `erp.custos.*` e o relatório de Gestão Nutricional também recebem `propertyId` e fazem a seleção sozinhos:
@@ -366,7 +379,7 @@ Regras da paginação (valem para `fetchAll`, `iter*`, `paginate` e `mb.erp.page
 - **Resposta vazia depois da primeira página sempre lança `EmptyResponseError`**, mesmo com `allowEmpty`: o servidor tinha anunciado mais páginas, então o vazio é limite silencioso de requisições, nunca "fim".
 - **`allowEmpty` vale só para a primeira página** e é escolha de quem chama: nenhum método liga sozinho. Com ele, uma primeira página vazia vira `{ items: [], possiblyRateLimited: true, reason: 'possibly_rate_limited' }` em vez de `EmptyResponseError`. Passe `{ allowEmpty: true }` quando souber que o módulo pode estar vazio na sua conta.
 - **Opção desconhecida lança `ValidationError`**. Filtros do servidor vão em `extraParams` — ex.: `getEntradaMaterial({ from, to, extraParams: { documento: '123' } })`.
-- **`from`/`to` lançam `ValidationError`** nos grids cujo filtro de data a API ignora: `erp.animais.getSaidas`, `getHistoricoMovimentacaoConfinamento`, `getMedicoesPesagem`, `getInventariosAnimais`, `erp.estoque.getGtas` e `getMovimentacaoMaterialItens`. Assim ninguém acha que recebeu só a janela.
+- **`from`/`to` lançam `ValidationError`** em todo grid cujo filtro de data a API ignora, os marcados como _ignorado (lança)_ na [seção 25.1](docs/api.md#251-escopo-e-filtro-de-cada-endpoint-registro). Exemplos: `erp.animais.getSaidas`, `getHistoricoMovimentacaoConfinamento`, `getMedicoesPesagem`, `getInventariosAnimais`, `erp.estoque.getGtas`, `getMovimentacaoMaterialItens` e `getTratosDiariosPrevistos`. Assim ninguém acha que recebeu só a janela.
 - **`delayMs` é 0 por padrão**: o cliente não espaça as páginas por conta própria. Quem consome decide a pausa (ver [Por que não há espaçamento de chamadas](#por-que-não-há-espaçamento-de-chamadas-nem-interceptador-embutido)).
 - **`timeoutMs`** troca o prazo da instância só nesta página (ou em cada página da coleta). Sem ele, vale o prazo sugerido pelo registro do endpoint, se houver (a sobra de cocho já usa 300 s), ou o da instância.
 - **`signal`** (um `AbortSignal`) é aceito pelos métodos de página do ERP, pelos `fetchAll` e pelos `iter*`/`paginate`; também interrompe a espera `delayMs` entre páginas. Ver [Cancelamento](#cancelamento-signal).
@@ -665,7 +678,7 @@ await mb.erp.estoque.getTransferenciasPropriedade()
 await mb.erp.estoque.getTransferenciasLoteAlimentar()
 await mb.erp.estoque.getTransferenciasLoteFinalidade()
 await mb.erp.estoque.getProgramasNutricionais()
-await mb.erp.estoque.getTratosDiariosPrevistos() // previsão diária de trato por curral — from/to não testado
+await mb.erp.estoque.getTratosDiariosPrevistos() // previsão diária de trato por curral — a API ignora a data (from/to lança)
 await mb.erp.estoque.getDefinicaoDiariaTratos({ from, to }) // filtra por data de verdade
 await mb.erp.estoque.getProducaoDietas() // batidas de produção de dieta
 await mb.erp.estoque.getProducaoDietaById(id) // uma batida pelo id (corpo cru)
@@ -778,7 +791,7 @@ const { items } = await mb.erp.animais.getMedicoesPesagem({ page: 1 })
 //             propriedade, propriedade_texto }
 ```
 
-⚠️ **Atribua a propriedade pelo campo `propriedade` de cada registro, nunca pela fazenda selecionada na sessão.** `selectProperty()` não restringe corretamente este endpoint: a resposta traz animais de outras propriedades da mesma conta, além dos da fazenda selecionada. Cada registro traz o próprio campo `propriedade`/`propriedade_texto` correto (ver `src/erp/animais.js`). A API ignora `from`/`to`/`propriedade=` neste grid — o cliente lança `ValidationError` com `from`/`to` e também com `propertyId` —, então um sync completo precisa paginar tudo (muitas páginas numa conta grande).
+⚠️ **Atribua a propriedade pelo campo `propriedade` de cada registro, nunca pela fazenda selecionada na sessão.** `selectProperty()` não restringe corretamente este endpoint: a resposta traz animais de outras propriedades da mesma conta, além dos da fazenda selecionada. Cada registro traz o próprio campo `propriedade`/`propriedade_texto` correto (ver `src/erp/animais.js`). A API ignora `from`/`to`/`propriedade=` neste grid — o cliente lança `ValidationError` com `from`/`to` e também com `propertyId` —, então uma sincronização completa precisa paginar tudo (muitas páginas numa conta grande).
 
 Outros endpoints adicionais, distribuídos pelos módulos por tema: sanitário (`getDoencas`, `getDoencasTratamentos`, vacinas/vermífugos), genética/avaliação (`getGrausDeSangue`, `getAvaliacoesMorfologicas`, `getLotesDeAvaliacao`), propriedade/pessoas (`getEstabelecimentosRuraisExternos`, `getProprietarios`), fiscal (`getIcmsOrigem`, `getPisSituacaoTributaria`, `getCentrosDeCusto`), materiais/produção (`getEntradaMaterialItens`, `getPremisturas`), ativos (`getAtivos`, `getMaquinariosConfinamento`) e histórico/sincronização (`getHistoricoAcoesApp`, `getControleSincronizacaoCurral`).
 
@@ -819,7 +832,8 @@ O que `mb.raw` **não** faz, de propósito:
 
 - **não parseia formato BR**: o retorno é o **JSON cru** da API, exatamente como veio (sem `parseErpRecord`, sem desembrulhar `dados`/`results`). Se precisar, use `mb-cliente/parsers`;
 - **não pagina**, não faz espaçamento de chamadas e não tem interceptador (ver [Decisões de arquitetura](#decisões-de-arquitetura)); para um grid do ERP pelo slug, com parse e paginação, use [`mb.erp.fetchPage`/`pages`/`collect`](#qualquer-grid-pelo-slug-mberpfetchpage--pages--collect);
-- **não valida o corpo da requisição**: só exige que `path` seja uma string relativa à base, começando com `/` (senão, `ValidationError` com `field: 'path'`).
+- **não valida o corpo da requisição**: só exige que `path` seja uma string relativa à base, começando com `/` (senão, `ValidationError` com `field: 'path'`);
+- **não passa pela fila de fazenda**: num endpoint por propriedade, selecione a fazenda antes e não troque de fazenda em paralelo.
 
 > ⚠️ **Escrita na API é responsabilidade de quem chama.** `mb.raw.post` envia o que você mandar, inclusive operações que alteram dados no MultBovinos, que outros usuários da conta podem ver. Um `TimeoutError` ou `NetworkError` com `mayHaveSucceeded: true` significa que a escrita **pode ter sido aplicada**: repetir pode duplicar. Confira o estado antes de tentar de novo, e não faça novas tentativas em massa.
 
@@ -1156,7 +1170,7 @@ Status: ✅ funciona · ⚠️ funciona com ressalva · 🔕 só traz dados se o
 | `erp.estoque`                                             | `reprocessRelatorioGestaoNutricionalLinha`                                                                                                                             | ⚠️ escrita: recalcula a linha para a data; substitui o cache da fazenda; lento e instável                                                |
 | `erp.estoque`                                             | `reprocessRelatorioGestaoNutricionalLote`                                                                                                                              | ⚠️ escrita: recalcula um curral para a data; substitui o cache da fazenda; lento e instável                                              |
 | `erp.estoque`                                             | `reprocessRelatorioGestaoNutricionalLotes`                                                                                                                             | ⚠️ escrita: recalcula um grupo de currais de uma linha para a data; substitui o cache da fazenda; lento e instável                       |
-| `erp.estoque.getTratosDiariosPrevistos`                   | —                                                                                                                                                                      | ✅ (from/to não testado ainda)                                                                                                           |
+| `erp.estoque.getTratosDiariosPrevistos`                   | —                                                                                                                                                                      | ⚠️ a API ignora a data: from/to lança `ValidationError`                                                                                  |
 | `erp.estoque.getDefinicaoDiariaTratos`                    | com `from`/`to`                                                                                                                                                        | ✅ com data                                                                                                                              |
 | `erp.animais.getInventariosAnimais`                       | —                                                                                                                                                                      | ✅                                                                                                                                       |
 | `erp.financeiro`                                          | 21 métodos (`getBancos`, `getCotacoesDiarias`, `getContasPagar`… ver [docs/api.md](docs/api.md))                                                                       | 🔕 só com o módulo financeiro em uso                                                                                                     |

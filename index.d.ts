@@ -1659,7 +1659,7 @@ export interface RawApi {
 // ── MultBovinos — Ponto de entrada ────────────────────────────────────────────
 
 export interface RetryOptions {
-  /** Tentativas totais por requisição GET. 1 (padrão) = sem nova tentativa — comportamento original. */
+  /** Tentativas totais por requisição GET. 1 (padrão) = sem nova tentativa. */
   attempts?: number
   /** Base da espera exponencial entre tentativas, em ms. Padrão 500. */
   backoffMs?: number
@@ -1676,8 +1676,8 @@ export interface MultBovinosOptions {
   properties?: Property[]
   /**
    * Nova tentativa com espera crescente para falhas de rede transitórias — só em GET (idempotente),
-   * nunca em timeout deliberado (AbortError) nem em POST/PUT/PATCH/DELETE.
-   * Sem esta opção, comportamento é idêntico ao original (1 tentativa, sem nova tentativa).
+   * nunca em prazo estourado (TimeoutError), em cancelamento pelo `signal` nem em POST/PUT/PATCH/DELETE.
+   * Sem esta opção, cada requisição é feita uma vez só.
    */
   retry?: RetryOptions
   /**

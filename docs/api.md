@@ -1,6 +1,6 @@
 # Referência da API — `mb-cliente`
 
-> ⚠️ **Documentação não oficial, mantida pela comunidade, sem afiliação com a MultBovinos.** O comportamento da API de Integração MultBovinos (MBWEB) pode mudar sem aviso. Os status abaixo refletem o que foi observado em uso real até outubro de 2026; confira sempre no seu próprio ambiente antes de depender de um endpoint.
+> ⚠️ **Documentação não oficial, sem afiliação com a MultBovinos.** O comportamento da API de Integração MultBovinos (MBWEB) pode mudar sem aviso. Os status abaixo refletem o que foi observado em uso real; confira sempre no seu próprio ambiente antes de depender de um endpoint.
 
 `mb-cliente` é um cliente Node.js **não oficial** para a API de Integração MultBovinos, distribuído sob a licença **AGPL-3.0-only**. Requer **Node.js 22+** e é **só ESM**.
 
@@ -57,12 +57,12 @@ Este documento tem duas partes:
 
 ## 1. Legenda de status
 
-| Símbolo | Significado                                                                                                                                                             |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ✅      | Funcional — responde em tempo hábil, com dados reais.                                                                                                                   |
-| ⚠️      | Funcional, com uma ressalva importante (filtro ignorado, campo zerado, escopo, desempenho). Leia a nota.                                                                |
-| 🔕      | Rota real e confirmada, mas devolveu **0 registros** quando verificada — em geral porque o módulo não está em uso na conta. Pode ter dados na sua conta. Não é defeito. |
-| ❌      | Inviável — não responde, HTTP 500 ou timeout permanente. No cliente, o método lança `EndpointUnavailableError` sem chamar a rede.                                       |
+| Símbolo | Significado                                                                                                                                  |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| ✅      | Funcional — responde em tempo hábil, com dados reais.                                                                                        |
+| ⚠️      | Funcional, com uma ressalva importante (filtro ignorado, campo zerado, escopo, desempenho). Leia a nota.                                     |
+| 🔕      | Rota real e confirmada, que **vem vazia** se o módulo correspondente não for usado na conta. Com o módulo em uso, traz dados. Não é defeito. |
+| ❌      | Inviável — não responde, HTTP 500 ou timeout permanente. No cliente, o método lança `EndpointUnavailableError` sem chamar a rede.            |
 
 "Endpoint adicional, fora do manual oficial" indica uma rota que existe na API mas não aparece na documentação publicada pela MultBovinos.
 
@@ -179,7 +179,7 @@ Leia `results` (linhas da página) e `count` (total no servidor). `links.next` i
 
 - Parâmetro `?page=N` (começa em 1).
 - **10 registros por página, fixo** — não há parâmetro de tamanho de página.
-- Cada página leva de alguns segundos a vários segundos; endpoints de cálculo (sobra de cocho) levam minutos por página.
+- Cada página leva alguns segundos; endpoints de cálculo (sobra de cocho) levam minutos por página.
 - Para volumes grandes, filtre por data (onde o filtro funciona) e consuma em blocos espaçados.
 - Uma página fora do intervalo pode voltar como `{ "detail": "Página inválida." }` **com HTTP 200**.
 
@@ -302,16 +302,17 @@ try {
 
 ### `new MultBovinos(options)`
 
-| Opção        | Tipo                        | Obrigatório | Descrição                                                                                                                       |
-| ------------ | --------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `email`      | `string`                    | ✅          | Usuário de integração.                                                                                                          |
-| `password`   | `string`                    | ✅          | Senha. Nunca em arquivo versionado.                                                                                             |
-| `env`        | `'production' \| 'test'`    | —           | Padrão `'production'`. Outro valor lança `Error`.                                                                               |
-| `timeoutMs`  | `number`                    | —           | Prazo por requisição, corpo incluído. Padrão `90000`. Não positivo → `ValidationError`.                                         |
-| `token`      | `string`                    | —           | Token de uma sessão anterior (ambiente sem servidor, evita novo login).                                                         |
-| `properties` | `Property[]`                | —           | Fazendas de uma sessão anterior (restaura sem `connect()`).                                                                     |
-| `retry`      | `{ attempts?, backoffMs? }` | —           | Padrão `attempts: 1` (sem nova tentativa), `backoffMs: 500`. `attempts` inteiro ≥ 1 e `backoffMs` ≥ 0, senão `ValidationError`. |
-| `signal`     | `AbortSignal`               | —           | Cancela todas as requisições da instância.                                                                                      |
+| Opção                  | Tipo                        | Obrigatório | Descrição                                                                                                                       |
+| ---------------------- | --------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `email`                | `string`                    | ✅          | Usuário de integração.                                                                                                          |
+| `password`             | `string`                    | ✅          | Senha. Nunca em arquivo versionado.                                                                                             |
+| `env`                  | `'production' \| 'test'`    | —           | Padrão `'production'`. Outro valor lança `Error`.                                                                               |
+| `timeoutMs`            | `number`                    | —           | Prazo por requisição, corpo incluído. Padrão `90000`. Não positivo → `ValidationError`.                                         |
+| `token`                | `string`                    | —           | Token de uma sessão anterior (ambiente sem servidor, evita novo login).                                                         |
+| `properties`           | `Property[]`                | —           | Fazendas de uma sessão anterior (restaura sem `connect()`).                                                                     |
+| `retry`                | `{ attempts?, backoffMs? }` | —           | Padrão `attempts: 1` (sem nova tentativa), `backoffMs: 500`. `attempts` inteiro ≥ 1 e `backoffMs` ≥ 0, senão `ValidationError`. |
+| `signal`               | `AbortSignal`               | —           | Cancela todas as requisições da instância.                                                                                      |
+| `verifyRecordProperty` | `boolean`                   | —           | Padrão `true`: confere a fazenda de cada registro nos grids por fazenda ([seção 6](#6-fila-de-fazenda)).                        |
 
 **Novas tentativas:** só em **GET** (idempotente) e só em **falha de transporte** (o `fetch` rejeita sem resposta). Nunca em timeout, nunca em POST/PUT/PATCH/DELETE e nunca em respostas HTTP válidas (`RateLimitError`, `EmptyResponseError`). Espera `backoffMs * 2^(tentativa-1)` entre tentativas; a espera é interrompida pelo `signal`.
 
@@ -422,7 +423,7 @@ Os métodos de página única do ERP, os `fetchAll` (`getVacinacoes`/`getTratame
 A maioria dos `erp.*.get*()` busca **uma** página e devolve [`ErpPageResult`](#erppageresultt). Opções aceitas ([`FetchPageOptions`](#fetchpageoptions)): `page`, `from`, `to`, `extraParams`, `allowEmpty`, `signal`, `propertyId`, `timeoutMs` e `dateParam`.
 
 - **Opção desconhecida lança `ValidationError`.** Filtros do servidor vão em `extraParams` (ex.: `getContatos({ extraParams: { nome: 'x' } })`).
-- **`from`/`to` nos grids que ignoram data lança `ValidationError`:** `saida` (`getSaidas`), `gta` (`getGtas`), `historicomovimentacaolocalizacaoconfinamento` (`getHistoricoMovimentacaoConfinamento`), `medicoespesagem` (`getMedicoesPesagem`), `inventarioanimais` (`getInventariosAnimais`) e `movimentacaomaterialitem` (`getMovimentacaoMaterialItens`). Pagine o conjunto inteiro e filtre no cliente.
+- **`from`/`to` nos grids que ignoram data lança `ValidationError`:** todos os marcados como _ignorado (lança)_ na [seção 25.1](#251-escopo-e-filtro-de-cada-endpoint-registro). Exemplos: `saida` (`getSaidas`), `gta` (`getGtas`), `historicomovimentacaolocalizacaoconfinamento` (`getHistoricoMovimentacaoConfinamento`), `medicoespesagem` (`getMedicoesPesagem`), `inventarioanimais` (`getInventariosAnimais`), `movimentacaomaterialitem` (`getMovimentacaoMaterialItens`) e `tratosdiariosprevistos` (`getTratosDiariosPrevistos`). Pagine o conjunto inteiro e filtre no cliente.
 - **`propertyId`** lê a página com essa fazenda selecionada, conforme o escopo do endpoint ([seção 6](#propertyid-nos-grids-do-erp)).
 - **`timeoutMs`** troca o prazo só desta página. Padrão: o sugerido pelo registro do endpoint (sobra de cocho: 300 s) ou o da instância.
 - **`dateParam`** troca o nome do filtro de data no servidor (`from`/`to` viram `${dateParam}_0`/`_1`). O padrão vem do registro: `data` na maioria dos grids, o nome próprio onde o servidor usa outro (ex.: `movimentacao_material__data` em `tratositem`). Útil para testar um grid cujo filtro ainda não foi verificado.
@@ -727,7 +728,7 @@ Movimentações de estoque de animais (entradas, saídas, vendas, mortes) com pe
 
 ### `bi.animais.forEachBatch(opts, onBatch)` / `bi.movEstoque.forEachBatch(opts, onBatch)` ✅
 
-Os mesmos registros de `get()`, lidos aos poucos e entregues em lotes. Os dois endpoints devolvem o conjunto inteiro da fazenda num único JSON, sem paginação nem filtro de data: num rebanho grande, o corpo passa de dezenas de MB, e o `get()` converte tudo de uma vez (centenas de MB de memória). Com `forEachBatch`, a memória fica no tamanho do lote, qualquer que seja o tamanho da fazenda.
+Os mesmos registros de `get()`, lidos aos poucos e entregues em lotes. Os dois endpoints devolvem o conjunto inteiro da fazenda num único JSON, sem paginação nem filtro de data: num rebanho grande, o corpo é grande, e o `get()` converte tudo de uma vez, com memória várias vezes maior que o corpo. Com `forEachBatch`, a memória fica no tamanho do lote, qualquer que seja o tamanho da fazenda.
 
 - **`opts`:** `{ propertyId?, batchSize?, timeoutMs? }`, com `batchSize` padrão 1000. `propertyId` segue o mesmo contrato do `get()`.
 - **`onBatch(items)`:** recebe cada lote e é esperado antes da leitura continuar. Roda dentro da seção da fazenda, então não troque de fazenda nele. O `timeoutMs` cobre a leitura inteira, inclusive o tempo do `onBatch`.
@@ -919,14 +920,14 @@ Namespace `mb.erp.animais`. Eventos do rebanho. **Para o cadastro de animais, us
 
 ### Eventos e histórico
 
-| Método                                         | Slug                                           | Status | Notas                                                                                                                                                                                                                                                            |
-| ---------------------------------------------- | ---------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getSaidas(params)`                            | `saida`                                        | ⚠️     | A API **ignora o filtro de data**: `from`/`to` lançam `ValidationError`. Pagine tudo e filtre no cliente. Observado como um lote histórico fixo, que não reflete a atividade corrente; vazio na página 1 é comum e real em várias fazendas (passe `allowEmpty`). |
-| `getVendas(params)`                            | `venda`                                        | ⚠️     | Campos financeiros (`valor_total`, `valor_pagamento`, `media_arroba`) vêm **zerados**. Use para volume por cliente/período; receita em `bi.movEstoque`.                                                                                                          |
-| `getMortes(params)`                            | `morte`                                        | ✅     | Causa e laudo. `from`/`to` filtram de verdade.                                                                                                                                                                                                                   |
-| `getHistoricoMovimentacaoConfinamento(params)` | `historicomovimentacaolocalizacaoconfinamento` | ⚠️     | Movimentação entre currais (volume muito grande). A API **ignora o filtro de data**: `from`/`to` lançam `ValidationError`. Leitura completa inviável na prática.                                                                                                 |
-| `getHistoricoMovimentacaoLocalidades(params)`  | `historicomovimentacaolocalizacaolocalidades`  | ✅     | Movimentação entre pastos (volume muito grande). `from`/`to` filtram de verdade — viável para sincronização incremental.                                                                                                                                         |
-| `getInventariosAnimais(params)`                | `inventarioanimais`                            | ✅     | Eventos de contagem/inventário do rebanho, por fazenda. A API **ignora o filtro de data** (`from`/`to` lançam `ValidationError`). Ordem: `id` decrescente e estável — dá para ler só o que é novo parando no primeiro `id` já conhecido.                         |
+| Método                                         | Slug                                           | Status | Notas                                                                                                                                                                                                                                                    |
+| ---------------------------------------------- | ---------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getSaidas(params)`                            | `saida`                                        | ⚠️     | A API **ignora o filtro de data**: `from`/`to` lançam `ValidationError`. Pagine tudo e filtre no cliente. Pode trazer só um lote histórico, que não reflete a atividade corrente, ou vir vazio na página 1 (passe `allowEmpty` se o vazio for esperado). |
+| `getVendas(params)`                            | `venda`                                        | ⚠️     | Campos financeiros (`valor_total`, `valor_pagamento`, `media_arroba`) podem vir **zerados**. Use para volume por cliente/período; receita em `bi.movEstoque`.                                                                                            |
+| `getMortes(params)`                            | `morte`                                        | ✅     | Causa e laudo. `from`/`to` filtram de verdade.                                                                                                                                                                                                           |
+| `getHistoricoMovimentacaoConfinamento(params)` | `historicomovimentacaolocalizacaoconfinamento` | ⚠️     | Movimentação entre currais (volume muito grande). A API **ignora o filtro de data**: `from`/`to` lançam `ValidationError`. Leitura completa inviável na prática.                                                                                         |
+| `getHistoricoMovimentacaoLocalidades(params)`  | `historicomovimentacaolocalizacaolocalidades`  | ✅     | Movimentação entre pastos (volume muito grande). `from`/`to` filtram de verdade — viável para sincronização incremental.                                                                                                                                 |
+| `getInventariosAnimais(params)`                | `inventarioanimais`                            | ✅     | Eventos de contagem/inventário do rebanho, por fazenda. A API **ignora o filtro de data** (`from`/`to` lançam `ValidationError`). Ordem: `id` decrescente e estável — dá para ler só o que é novo parando no primeiro `id` já conhecido.                 |
 
 ### `getConfinamento(params)` ✅ / `getConfinamentoById(id)` ✅
 
@@ -1085,7 +1086,7 @@ Para saídas por data e tipo, há também `erp.custos.getSaidasMaterial()`.
 
 `movimentacaomaterialitem` — itens de movimentação de material (nível produto/valor).
 
-> ⚠️ A listagem **não tem filtro nenhum no servidor** (o grid declara `filters: []`): data, chaves estrangeiras, ordenação e busca por texto são ignorados, e o total fica na casa dos milhões. `from`/`to` lançam `ValidationError`. Leitura completa inviável.
+> ⚠️ A listagem **não tem filtro nenhum no servidor** (o grid declara `filters: []`): data, chaves estrangeiras, ordenação e busca por texto são ignorados, e o total é muito grande. `from`/`to` lançam `ValidationError`. Leitura completa inviável.
 
 - **A busca por id funciona:** `GET /movimentacaomaterialitem/<id>/` → `getMovimentacaoMaterialItemById(id)`. Item completo (cerca de 130 campos) com a FK `movimentacao_material`. ⚠️ `data` vem em formato **BR** (`DD/MM/YYYY`), sem parse.
 - **Receita incremental via auditoria:** `erp.auditoria.getAuditoria({ from, to, extraParams: { modelo: 'basico.movimentacaomaterialitem' } })` traz o id de cada item alterado no campo **`identificador`** (com `acao`: cadastrar/editar/excluir). Busque cada item por id, ou — com menos chamadas — agrupe pelo pai e use `getMovimentacaoMaterialById(item.movimentacao_material).itens[]`. O mesmo vale para `modelo: 'basico.movimentacaomaterial'`.
@@ -1110,7 +1111,7 @@ Para saídas por data e tipo, há também `erp.custos.getSaidasMaterial()`.
 | `getTransferenciasLoteAlimentar(params)`  | `transferencialotealimentar`  | ✅     |                                                                                                                                                      |
 | `getTransferenciasLoteFinalidade(params)` | `transferencialotefinalidade` | ✅     |                                                                                                                                                      |
 | `getProgramasNutricionais(params)`        | `programanutricional`         | ✅     |                                                                                                                                                      |
-| `getTratosDiariosPrevistos(params)`       | `tratosdiariosprevistos`      | ⚠️     | Previsão diária de trato por curral (planejado), complementa `getTratos()` (realizado). Volume grande; filtro de data não verificado.                |
+| `getTratosDiariosPrevistos(params)`       | `tratosdiariosprevistos`      | ⚠️     | Previsão diária de trato por curral (planejado), complementa `getTratos()` (realizado). Volume grande; a API ignora a data (`from`/`to` lançam).     |
 | `getDefinicaoDiariaTratos(params)`        | `definicaodiariatratos`       | ✅     | Plano de trato por curral/dieta. `from`/`to` filtram de verdade.                                                                                     |
 | `getProducaoDietas(params)`               | `producaodieta`               | ✅     | Batidas de produção de dieta (custo, vagão, responsável, tempo de mistura) — mais detalhado que `bi.producaoRacao`.                                  |
 | `getProducaoDietaById(id)`                | `producaodieta/<id>/`         | ✅     | Uma batida pelo `id` da listagem, corpo cru. Pela fazenda da sessão: id que ela não enxerga lança `NotFoundError`.                                   |
@@ -1381,29 +1382,29 @@ const ids = new Set(page.items.map((r) => r.identificador))
 
 Namespace `mb.erp.financeiro`. Rotas reais 🔕: só trazem dados se a conta usa o módulo financeiro do MB. Numa conta sem o módulo, a listagem vazia lança `EmptyResponseError`: passe `{ allowEmpty: true }` se esse é o seu caso.
 
-| Método                                          | Slug                                | Descrição                                                                                                               |
-| ----------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `getBancos(params)`                             | `banco`                             | Cadastro de bancos.                                                                                                     |
-| `getOrcamentos(params)`                         | `orcamento`                         | Orçamentos.                                                                                                             |
-| `getMovimentacoesFinanceiras(params)`           | `movimentacaofinanceira`            | Movimentações financeiras (cabeçalho).                                                                                  |
-| `getMovimentacoesFinanceirasContas(params)`     | `movimentacaofinanceiraconta`       | Movimentações por conta.                                                                                                |
-| `getContasFinanceiras(params)`                  | `contafinanceiro`                   | Contas bancárias.                                                                                                       |
-| `getCotacoesDiarias(params)`                    | `cotacoesdiarias`                   | ⚠️ **Exceção:** pode ter registros reais (cotações de moeda/arroba). Pré-requisito de `erp.custos.getSaldoBiologico()`. |
-| `getBaixasMovimentacaoFinanceira(params)`       | `baixarmovimentacaofinanceira`      | Baixas.                                                                                                                 |
-| `getCobrancasMovimentacaoFinanceira(params)`    | `cobrancamovimentacaofinanceira`    | Cobranças.                                                                                                              |
-| `getConciliacoesMovimentacaoFinanceira(params)` | `conciliacaomovimentacaofinanceira` | Conciliações bancárias.                                                                                                 |
-| `getContasPagar(params)`                        | `contaspagar`                       | Contas a pagar.                                                                                                         |
-| `getContasReceber(params)`                      | `contasreceber`                     | Contas a receber.                                                                                                       |
-| `getEmprestimos(params)`                        | `emprestimo`                        | Empréstimos.                                                                                                            |
-| `getGruposRateioContaFinanceira(params)`        | `gruporateiocontafinanceiro`        | Grupos de rateio.                                                                                                       |
-| `getMovimentacaoFinanceiraArquivos(params)`     | `movimentacaofinanceiraarquivos`    | Anexos.                                                                                                                 |
-| `getOpcoesPagamento(params)`                    | `opcaopagamento`                    | Opções de pagamento.                                                                                                    |
-| `getOrcamentosContrato(params)`                 | `orcamentocontrato`                 | Orçamentos por contrato.                                                                                                |
-| `getProjetosFinanceiros(params)`                | `projetofinanceiro`                 | Projetos financeiros.                                                                                                   |
-| `getRetencoesMovimentacaoFinanceira(params)`    | `retermovimentacaofinanceira`       | Retenções.                                                                                                              |
-| `getTransferenciasBancarias(params)`            | `transferenciabancaria`             | Transferências bancárias.                                                                                               |
-| `getRegrasPauta(params)`                        | `regrapauta`                        | Regras de pauta (precificação).                                                                                         |
-| `getCustosMensaisAnimais(params)`               | `custosmensaisanimais`              | Custos mensais por animal.                                                                                              |
+| Método                                          | Slug                                | Descrição                                                                       |
+| ----------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------- |
+| `getBancos(params)`                             | `banco`                             | Cadastro de bancos.                                                             |
+| `getOrcamentos(params)`                         | `orcamento`                         | Orçamentos.                                                                     |
+| `getMovimentacoesFinanceiras(params)`           | `movimentacaofinanceira`            | Movimentações financeiras (cabeçalho).                                          |
+| `getMovimentacoesFinanceirasContas(params)`     | `movimentacaofinanceiraconta`       | Movimentações por conta.                                                        |
+| `getContasFinanceiras(params)`                  | `contafinanceiro`                   | Contas bancárias.                                                               |
+| `getCotacoesDiarias(params)`                    | `cotacoesdiarias`                   | ⚠️ Cotações de moeda/arroba. Pré-requisito de `erp.custos.getSaldoBiologico()`. |
+| `getBaixasMovimentacaoFinanceira(params)`       | `baixarmovimentacaofinanceira`      | Baixas.                                                                         |
+| `getCobrancasMovimentacaoFinanceira(params)`    | `cobrancamovimentacaofinanceira`    | Cobranças.                                                                      |
+| `getConciliacoesMovimentacaoFinanceira(params)` | `conciliacaomovimentacaofinanceira` | Conciliações bancárias.                                                         |
+| `getContasPagar(params)`                        | `contaspagar`                       | Contas a pagar.                                                                 |
+| `getContasReceber(params)`                      | `contasreceber`                     | Contas a receber.                                                               |
+| `getEmprestimos(params)`                        | `emprestimo`                        | Empréstimos.                                                                    |
+| `getGruposRateioContaFinanceira(params)`        | `gruporateiocontafinanceiro`        | Grupos de rateio.                                                               |
+| `getMovimentacaoFinanceiraArquivos(params)`     | `movimentacaofinanceiraarquivos`    | Anexos.                                                                         |
+| `getOpcoesPagamento(params)`                    | `opcaopagamento`                    | Opções de pagamento.                                                            |
+| `getOrcamentosContrato(params)`                 | `orcamentocontrato`                 | Orçamentos por contrato.                                                        |
+| `getProjetosFinanceiros(params)`                | `projetofinanceiro`                 | Projetos financeiros.                                                           |
+| `getRetencoesMovimentacaoFinanceira(params)`    | `retermovimentacaofinanceira`       | Retenções.                                                                      |
+| `getTransferenciasBancarias(params)`            | `transferenciabancaria`             | Transferências bancárias.                                                       |
+| `getRegrasPauta(params)`                        | `regrapauta`                        | Regras de pauta (precificação).                                                 |
+| `getCustosMensaisAnimais(params)`               | `custosmensaisanimais`              | Custos mensais por animal.                                                      |
 
 ---
 
@@ -1761,7 +1762,7 @@ Mapas `NOME → 'slug'` usados por cada namespace. Úteis para depuração e par
 
 ## 24. Endpoints adicionais sem método dedicado
 
-Rotas que respondem HTTP 200 com corpo coerente, mas sem método próprio no cliente — use [`mb.raw`](#20-acesso-cru-raw). Todas ⚠️: filtro de data e volume não verificados. Respostas de grid vêm em formato BR (use `parseErpPage`).
+Rotas que respondem HTTP 200 com corpo coerente, mas sem método próprio no cliente. Para um grid paginado, prefira `mb.erp.fetchPage`/`pages`/`collect(slug)` ([seção 7](#7-paginação)), que já converte o formato BR e passa pela fila de fazenda; para o resto, use [`mb.raw`](#20-acesso-cru-raw), cuja resposta de grid vem em formato BR (use `parseErpPage`). Todas ⚠️: filtro de data e volume não verificados.
 
 ### Custos
 
